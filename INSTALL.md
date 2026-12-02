@@ -38,7 +38,7 @@ ECDSA Nonce 安全检测工具在 Ubuntu 22.04 下的安装与启动说明。
 
     python -m pytest tests/ --cov=app --cov-fail-under=60
 
-预期 27 个测试通过，覆盖率 94%。
+预期 30 个测试通过，覆盖率 95%。
 
 ## 系统要求
 

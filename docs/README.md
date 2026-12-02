@@ -24,7 +24,7 @@ Ubuntu 原生一键安装：
 
 ## 测试
     python -m pytest tests/ --cov=app --cov-fail-under=60
-27 个测试，覆盖率 94%。
+30 个测试，覆盖率 95%。
 
 ## 技术要点
 - 曲线：secp256k1，纯 Python 实现（已用 SEC2 标准向量校验）

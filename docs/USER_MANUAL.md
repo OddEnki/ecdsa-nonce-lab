@@ -20,6 +20,7 @@
 /api/detect     POST  签名数组                      200 + reuse_pairs 400 格式错误
 /api/recover    POST  签名数组(>=2)                 200 + private_key 422 样本不足/无重用
 /api/lattice    POST  {signatures, leak_bits}       200 + private_key 400/422
+/api/stats      POST  {bits_list,m_list,trials}     200 + 量化结果表   400 参数错误
 
 ## 生成演示样本
 两条使用同一 k 的签名即可触发重用攻击：
