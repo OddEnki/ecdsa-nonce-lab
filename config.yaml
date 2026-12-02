@@ -1,0 +1,9 @@
+curve: secp256k1
+port: 1745
+samples_dir: samples
+log_level: INFO
+detect:
+  reuse_enabled: true
+lattice:
+  default_leak_bits: 4
+  max_samples: 100

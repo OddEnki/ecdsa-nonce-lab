@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ECDSA Nonce Lab</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="page">
+    <header class="masthead">
+      <p class="kicker">SIGNATURE SECURITY TOOL / B-S MODE</p>
+      <h1>ECDSA Nonce 安全检测</h1>
+      <p class="sub">nonce 重用分析 · 私钥恢复验证 · 格攻击 · 报告导出</p>
+    </header>
+
+    <section class="panel">
+      <h2>1. 粘贴签名样本 (JSON)</h2>
+      <textarea id="samples" rows="9" placeholder='[{"r":"0x..","s":"0x..","msg_hex":"6d31"}, ...]'></textarea>
+      <div class="actions">
+        <button id="btn-sample" type="button" class="ghost">载入演示样本</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>2. 选择分析动作</h2>
+      <div class="actions">
+        <button id="btn-detect" type="button">检测 nonce 重用</button>
+        <button id="btn-recover" type="button">从重用恢复私钥</button>
+        <button id="btn-lattice" type="button">格攻击恢复</button>
+        <label class="field">泄露位数
+          <input id="bits" type="number" value="4" min="1" max="200">
+        </label>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="result-head">
+        <h2>3. 结果</h2>
+        <button id="btn-report" type="button" class="ghost">导出报告</button>
+      </div>
+      <div id="status" class="status">就绪</div>
+      <pre id="result">等待操作…</pre>
+    </section>
+  </main>
+
+  <script>
+    const samplesEl = document.getElementById('samples');
+    const resultEl = document.getElementById('result');
+    const statusEl = document.getElementById('status');
+
+    function parseSamples() {
+      try {
+        const data = JSON.parse(samplesEl.value);
+        if (!Array.isArray(data)) throw new Error('样本必须是数组');
+        return data;
+      } catch (e) {
+        statusEl.textContent = '输入错误：' + e.message;
+        statusEl.className = 'status err';
+        return null;
+      }
+    }
+
+    async function call(path, body) {
+      statusEl.textContent = '请求中…';
+      statusEl.className = 'status';
+      try {
+        const res = await fetch(path, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        resultEl.textContent = JSON.stringify(data, null, 2);
+        statusEl.textContent = res.ok ? '完成 (HTTP ' + res.status + ')' : '失败 (HTTP ' + res.status + ')';
+        statusEl.className = res.ok ? 'status ok' : 'status err';
+        return data;
+      } catch (e) {
+        statusEl.textContent = '网络错误：' + e.message;
+        statusEl.className = 'status err';
+        return null;
+      }
+    }
+
+    document.getElementById('btn-detect').addEventListener('click', () => {
+      const s = parseSamples(); if (s) call('/api/detect', s);
+    });
+    document.getElementById('btn-recover').addEventListener('click', () => {
+      const s = parseSamples(); if (s) call('/api/recover', s.slice(0, 2));
+    });
+    document.getElementById('btn-lattice').addEventListener('click', () => {
+      const s = parseSamples(); if (!s) return;
+      const bits = parseInt(document.getElementById('bits').value, 10);
+      call('/api/lattice', {signatures: s, leak_bits: bits});
+    });
+    document.getElementById('btn-sample').addEventListener('click', () => {
+      samplesEl.value = JSON.stringify([
+        {r: '0x1', s: '0x2', msg_hex: '6d31'},
+        {r: '0x1', s: '0x3', msg_hex: '6d32'}
+      ], null, 2);
+      statusEl.textContent = '已载入演示样本（仅用于界面演示）';
+      statusEl.className = 'status';
+    });
+    document.getElementById('btn-report').addEventListener('click', () => {
+      const text = resultEl.textContent;
+      const blob = new Blob(['# ECDSA Nonce 检测报告\n\n```json\n' + text + '\n```\n'],
+                            {type: 'text/markdown'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'ecdsa-report.md';
+      a.click();
+      URL.revokeObjectURL(a.href);
+      statusEl.textContent = '报告已导出';
+      statusEl.className = 'status ok';
+    });
+  </script>
+</body>
+</html>
