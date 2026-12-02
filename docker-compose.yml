@@ -3,8 +3,6 @@ services:
     build: .
     ports:
       - "1745:1745"
-    env_file:
-      - .env
     volumes:
       - ./results:/app/results
     restart: unless-stopped

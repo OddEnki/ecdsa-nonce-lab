@@ -29,6 +29,7 @@
         <button id="btn-detect" type="button">检测 nonce 重用</button>
         <button id="btn-recover" type="button">从重用恢复私钥</button>
         <button id="btn-lattice" type="button">格攻击恢复</button>
+        <button id="btn-stats" type="button">运行量化实验</button>
         <label class="field">泄露位数
           <input id="bits" type="number" value="4" min="1" max="200">
         </label>
@@ -113,6 +114,49 @@
       URL.revokeObjectURL(a.href);
       statusEl.textContent = '报告已导出';
       statusEl.className = 'status ok';
+    });
+
+    document.getElementById('btn-stats').addEventListener('click', async () => {
+      statusEl.textContent = '实验中（约数秒）…';
+      statusEl.className = 'status';
+      try {
+        const res = await fetch('/api/stats', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            bits_list: [8, 16, 32, 64, 128, 170, 200],
+            m_list: [5, 8, 10, 12, 16, 20],
+            trials: 10,
+            ns: [10, 20, 50, 100],
+            reuse_trials: 20
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+        const lines = ['=== lattice: samples (m) x leaked bits (b) -> success rate ===',
+                       '  b    m  trials  success  rate  theory',
+                       '-----------------------------------------'];
+        for (const r of data.lattice) {
+          lines.push(String(r.bits).padStart(3) + ' ' + String(r.m).padStart(3) + ' '
+            + String(r.trials).padStart(6) + ' ' + String(r.success).padStart(7) + ' '
+            + r.rate.toFixed(2).padStart(5) + ' ' + String(data.theory_bound[String(r.m)]).padStart(6));
+        }
+        lines.push('', '=== nonce reuse: total signatures (n) -> recovery rate ===',
+                   '   n  trials  success  rate  detect_ms  recover_ms',
+                   '--------------------------------------------------');
+        for (const r of data.reuse) {
+          lines.push(String(r.n).padStart(4) + ' ' + String(r.trials).padStart(6) + ' '
+            + String(r.success).padStart(7) + ' ' + r.rate.toFixed(2).padStart(5) + ' '
+            + r.detect_ms.toFixed(3).padStart(9) + ' ' + r.recover_ms.toFixed(3).padStart(10));
+        }
+        resultEl.textContent = lines.join('\n');
+        statusEl.textContent = '量化实验完成 (HTTP 200)';
+        statusEl.className = 'status ok';
+      } catch (e) {
+        resultEl.textContent = String(e);
+        statusEl.textContent = '实验失败：' + e.message;
+        statusEl.className = 'status err';
+      }
     });
   </script>
 </body>

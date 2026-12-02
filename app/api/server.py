@@ -77,3 +77,28 @@ def lattice():
     except ValueError as e:
         return _err(str(e), 422)
     return jsonify({"private_key": hex(d), "leak_bits": bits})
+
+
+@app.post("/api/stats")
+def stats_api():
+    """量化实验：样本数-成功率与签名数-恢复率。"""
+    try:
+        body = request.get_json(force=True) or {}
+        bits_list = tuple(int(x) for x in body.get("bits_list", [8, 16, 32, 64, 128, 170, 200]))
+        m_list = tuple(int(x) for x in body.get("m_list", [5, 8, 10, 12, 16, 20]))
+        trials = int(body.get("trials", 10))
+        ns = tuple(int(x) for x in body.get("ns", [10, 20, 50, 100]))
+        reuse_trials = int(body.get("reuse_trials", 20))
+    except (ValueError, TypeError) as e:
+        return _err(f"参数错误: {e}", 400)
+
+    from app.core import stats as stats_mod
+
+    stats_mod.RESULTS = "results/web"  # 写到子目录，不覆盖已有交付 CSV
+    lattice_rows = stats_mod.lattice_experiment(bits_list, m_list, trials)
+    reuse_rows = stats_mod.reuse_experiment(ns, reuse_trials)
+    return jsonify({
+        "lattice": lattice_rows,
+        "reuse": reuse_rows,
+        "theory_bound": {str(m): round(256 * (m - 1) / (m + 1), 1) for m in m_list},
+    })
