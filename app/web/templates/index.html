@@ -63,6 +63,14 @@
       }
     }
 
+    function formatResult(data) {
+      if (data && Array.isArray(data.reuse_pairs) && typeof data.count === 'number') {
+        const pairs = data.reuse_pairs.map(p => '[' + p.join(', ') + ']').join(', ');
+        return '{\n  "count": ' + data.count + ',\n  "reuse_pairs": [' + pairs + ']\n}';
+      }
+      return JSON.stringify(data, null, 2);
+    }
+
     async function call(path, body) {
       statusEl.textContent = '请求中…';
       statusEl.className = 'status';
@@ -73,7 +81,7 @@
           body: JSON.stringify(body)
         });
         const data = await res.json();
-        resultEl.textContent = JSON.stringify(data, null, 2);
+        resultEl.textContent = formatResult(data);
         statusEl.textContent = res.ok ? '完成 (HTTP ' + res.status + ')' : '失败 (HTTP ' + res.status + ')';
         statusEl.className = res.ok ? 'status ok' : 'status err';
         return data;
