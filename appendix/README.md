@@ -11,4 +11,6 @@ M5 要求：不得伪造台账，以下记录必须来自真实对话。
 
 ## 文件
 - prompt_log.md：3 条脱敏提问与回复摘要（按台账对应）
-- screenshot_*.png：各模型对话截图（待补）
+- screenshot_1.png：Hy4 flash / Harness 仓库骨架与 CI
+- screenshot_2.png：DeepSeek-V4.1-Flash / 函数生成 格攻击推导
+- screenshot_3.png：Kimi-K3 / 文档研读 sympy/fpylll 对比
